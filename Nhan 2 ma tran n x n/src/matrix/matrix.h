@@ -11,11 +11,14 @@ using Matrix = std::vector<std::vector<long long>>;
 
 // Bo dem so phep toan co ban
 struct OpCounter {
+    bool enabled = true;            // true: bat dem, false: tat dem (de do thoi gian thuan)
     long long comparisons = 0;      // Phep so sanh
     long long assignments = 0;      // Phep gan
     long long multiplications = 0;  // Phep nhan
     long long additions = 0;        // Phep cong / tru
     long long recursiveCalls = 0;   // So loi goi de quy
+
+    OpCounter(bool isEnabled = true) : enabled(isEnabled) {}
 
     long long totalOps() const {
         return comparisons + assignments + multiplications + additions;
@@ -25,6 +28,9 @@ struct OpCounter {
         comparisons = assignments = multiplications = additions = recursiveCalls = 0;
     }
 };
+
+// Bien mac dinh khi goi ham ma khong can dem phep toan
+inline OpCounter NO_COUNT(false);
 
 // -------------------- CAC HAM TIEN ICH CO BAN --------------------
 
@@ -107,7 +113,7 @@ inline Matrix unpadMatrix(const Matrix& A, int n) {
 }
 
 // Cong 2 ma tran n x n
-inline Matrix addMatrix(const Matrix& A, const Matrix& B, OpCounter* counter = nullptr) {
+inline Matrix addMatrix(const Matrix& A, const Matrix& B, OpCounter& counter = NO_COUNT) {
     int n = (int)A.size();
     Matrix C = createMatrix(n);
     for (int i = 0; i < n; ++i) {
@@ -115,16 +121,16 @@ inline Matrix addMatrix(const Matrix& A, const Matrix& B, OpCounter* counter = n
             C[i][j] = A[i][j] + B[i][j];
         }
     }
-    if (counter != nullptr) {
+    if (counter.enabled) {
         long long cells = 1LL * n * n;
-        counter->additions += cells;
-        counter->assignments += cells;
+        counter.additions += cells;
+        counter.assignments += cells;
     }
     return C;
 }
 
 // Tru 2 ma tran n x n (dung chung cho Strassen sau nay)
-inline Matrix subMatrix(const Matrix& A, const Matrix& B, OpCounter* counter = nullptr) {
+inline Matrix subMatrix(const Matrix& A, const Matrix& B, OpCounter& counter = NO_COUNT) {
     int n = (int)A.size();
     Matrix C = createMatrix(n);
     for (int i = 0; i < n; ++i) {
@@ -132,10 +138,10 @@ inline Matrix subMatrix(const Matrix& A, const Matrix& B, OpCounter* counter = n
             C[i][j] = A[i][j] - B[i][j];
         }
     }
-    if (counter != nullptr) {
+    if (counter.enabled) {
         long long cells = 1LL * n * n;
-        counter->additions += cells;
-        counter->assignments += cells;
+        counter.additions += cells;
+        counter.assignments += cells;
     }
     return C;
 }
@@ -143,9 +149,8 @@ inline Matrix subMatrix(const Matrix& A, const Matrix& B, OpCounter* counter = n
 // -------------------- KHAI BAO CAC GIAI THUAT --------------------
 
 // 1. Co dien O(n^3) - cai dat trong classical.cpp
-Matrix classicalMultiply(const Matrix& A, const Matrix& B, OpCounter* counter = nullptr);
+Matrix classicalMultiply(const Matrix& A, const Matrix& B, OpCounter& counter = NO_COUNT);
 
 // 2. Chia de tri 8 phep nhan - cai dat trong divide_conquer.cpp
-Matrix divideConquerMultiply(const Matrix& A, const Matrix& B, int cutoff = 1, OpCounter* counter = nullptr);
-
+Matrix divideConquerMultiply(const Matrix& A, const Matrix& B, int cutoff = 1, OpCounter& counter = NO_COUNT);
 #endif
