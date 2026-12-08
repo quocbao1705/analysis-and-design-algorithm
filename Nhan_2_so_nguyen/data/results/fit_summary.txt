@@ -1,0 +1,37 @@
+[classical, time] độ dốc log-log (n >= 5000, dữ liệu ngẫu nhiên) = 2.004; hằng số c = 1.497e-07 (ms / n²)
+[karatsuba, time] độ dốc log-log (n >= 5000, dữ liệu ngẫu nhiên) = 1.603; hằng số c = 1.852e-06 (ms / n^1.585)
+[classical, ops] độ dốc log-log (n >= 5000, dữ liệu ngẫu nhiên) = 2.000; hằng số c = 0.0625 (phép nhân limb / n²)
+[karatsuba, ops] độ dốc log-log (n >= 5000, dữ liệu ngẫu nhiên) = 1.620; hằng số c = 0.4073 (phép nhân limb / n^1.585)
+
+So sánh thời gian (dữ liệu ngẫu nhiên):
+  n =     100: cổ điển      0.001 ms, Karatsuba     0.001 ms, tỉ lệ nhanh hơn x1.00
+  n =     500: cổ điển      0.034 ms, Karatsuba     0.022 ms, tỉ lệ nhanh hơn x1.56
+  n =    1000: cổ điển      0.152 ms, Karatsuba     0.069 ms, tỉ lệ nhanh hơn x2.20
+  n =    5000: cổ điển      3.691 ms, Karatsuba     1.281 ms, tỉ lệ nhanh hơn x2.88
+  n =   10000: cổ điển     14.951 ms, Karatsuba     4.166 ms, tỉ lệ nhanh hơn x3.59
+  n =   20000: cổ điển     60.380 ms, Karatsuba    12.023 ms, tỉ lệ nhanh hơn x5.02
+  n =   50000: cổ điển    376.468 ms, Karatsuba    52.428 ms, tỉ lệ nhanh hơn x7.18
+  n =  100000: cổ điển   1496.760 ms, Karatsuba   159.863 ms, tỉ lệ nhanh hơn x9.36
+
+[cutoff n=10000] tốt nhất ở cutoff = 48 limb (192 chữ số): 3.685 ms; Karatsuba thuần (cutoff 2) = 30.299 ms; cổ điển = 14.505 ms
+    4 cutoff tốt nhất: 48→3.69 ms, 64→3.76 ms, 24→3.85 ms, 128→4.18 ms
+[cutoff n=100000] tốt nhất ở cutoff = 48 limb (192 chữ số): 142.578 ms; Karatsuba thuần (cutoff 2) = 1199.470 ms; cổ điển = 1506.890 ms
+    4 cutoff tốt nhất: 48→142.58 ms, 64→146.27 ms, 96→149.70 ms, 32→150.45 ms
+
+[crossover] Karatsuba thuần (cutoff = 2 limb) nhanh hơn cổ điển lần đầu tại n = 81920 chữ số
+[crossover] Karatsuba lai trùng với cổ điển khi n <= 4*cutoff = 128 chữ số (cùng một đoạn code), nên chênh lệch ở n nhỏ chỉ là nhiễu đo
+  n =     40: cổ điển    0.0002 ms | thuần    0.0036 ms | lai    0.0002 ms
+  n =     80: cổ điển    0.0008 ms | thuần    0.0116 ms | lai    0.0007 ms
+  n =    160: cổ điển    0.0033 ms | thuần    0.0369 ms | lai    0.0029 ms
+  n =    240: cổ điển    0.0077 ms | thuần    0.0541 ms | lai    0.0064 ms
+  n =    320: cổ điển    0.0140 ms | thuần    0.1101 ms | lai    0.0103 ms
+  n =    480: cổ điển    0.0334 ms | thuần    0.1867 ms | lai    0.0206 ms
+  n =    640: cổ điển    0.0591 ms | thuần    0.3520 ms | lai    0.0320 ms
+  n =    960: cổ điển    0.1354 ms | thuần    0.7124 ms | lai    0.0639 ms
+  n =   1280: cổ điển    0.2415 ms | thuần    1.2987 ms | lai    0.1163 ms
+  n =   2560: cổ điển    0.9946 ms | thuần    4.6475 ms | lai    0.4259 ms
+  n =   5120: cổ điển    4.0735 ms | thuần   11.1616 ms | lai    1.3991 ms
+  n =  10240: cổ điển   15.7359 ms | thuần   33.0793 ms | lai    4.2740 ms
+  n =  20480: cổ điển   62.0323 ms | thuần   96.6256 ms | lai   13.3890 ms
+  n =  40960: cổ điển  246.5110 ms | thuần  294.9750 ms | lai   40.8889 ms
+  n =  81920: cổ điển 1061.6300 ms | thuần  914.3880 ms | lai  118.2380 ms
