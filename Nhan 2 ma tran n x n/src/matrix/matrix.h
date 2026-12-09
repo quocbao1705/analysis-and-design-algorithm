@@ -148,4 +148,8 @@ Matrix classicalMultiply(const Matrix& A, const Matrix& B, OpCounter* counter = 
 // 2. Chia de tri 8 phep nhan - cai dat trong divide_conquer.cpp
 Matrix divideConquerMultiply(const Matrix& A, const Matrix& B, int cutoff = 1, OpCounter* counter = nullptr);
 
+// 3. Strassen: cutoff = 1 cho ban thuan, cutoff > 1 cho ban lai.
+// A va B phai vuong cung cap. Cac gia tri trung gian phai vua kieu long long.
+Matrix strassenMultiply(const Matrix& A, const Matrix& B, int cutoff = 1, OpCounter* counter = nullptr);
+
 #endif

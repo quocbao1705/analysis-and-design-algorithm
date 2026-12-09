@@ -4,7 +4,7 @@
         {
             "label": "Build and Run Active C++ File",
             "type": "shell",
-            "command": "$srcs = @(Get-ChildItem -Path 'src/matrix/*.cpp' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }); g++ -std=c++17 -Wall -Wextra -O2 \"${file}\" @srcs -o \"${fileDirname}\\${fileBasenameNoExtension}.exe\"; if ($LASTEXITCODE -eq 0) { & \"${fileDirname}\\${fileBasenameNoExtension}.exe\" }",
+            "command": "$srcs = @(Get-ChildItem -Path 'src/*.cpp','src/matrix/*.cpp' -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne \"${file}\" } | ForEach-Object { $_.FullName }); g++ -std=c++17 -Wall -Wextra -O2 -I 'src/matrix' \"${file}\" @srcs -o \"${fileDirname}\\${fileBasenameNoExtension}.exe\"; if ($LASTEXITCODE -eq 0) { & \"${fileDirname}\\${fileBasenameNoExtension}.exe\" }",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
