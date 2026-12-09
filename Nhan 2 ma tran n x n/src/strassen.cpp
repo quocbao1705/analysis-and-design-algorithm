@@ -17,7 +17,7 @@ Matrix extractBlock(const Matrix& source, int startRow, int startColumn, int siz
 }
 
 // Nhan ba vong lap cho cac khoi co cap <= cutoff.
-Matrix multiplySmall(const Matrix& A, const Matrix& B, OpCounter* counter) {
+Matrix multiplySmall(const Matrix& A, const Matrix& B, OpCounter& counter) {
     const int n = static_cast<int>(A.size());
     Matrix C = createMatrix(n);
 
@@ -34,20 +34,20 @@ Matrix multiplySmall(const Matrix& A, const Matrix& B, OpCounter* counter) {
         }
     }
 
-    if (counter != nullptr) {
+    if (counter.enabled) {
         const long long cells = 1LL * n * n;
-        counter->multiplications += cells * n;
-        counter->additions += cells * (n - 1);
-        counter->assignments += cells * n;
+        counter.multiplications += cells * n;
+        counter.additions += cells * (n - 1);
+        counter.assignments += cells * n;
     }
     return C;
 }
 
-Matrix strassenRecursive(const Matrix& A, const Matrix& B, int cutoff, OpCounter* counter) {
+Matrix strassenRecursive(const Matrix& A, const Matrix& B, int cutoff, OpCounter& counter) {
     const int n = static_cast<int>(A.size());
-    if (counter != nullptr) {
-        ++counter->recursiveCalls;  // Tinh ca loi goi dau tien.
-        ++counter->comparisons;     // So sanh n voi cutoff.
+    if (counter.enabled) {
+        ++counter.recursiveCalls;  // Tinh ca loi goi dau tien.
+        ++counter.comparisons;     // So sanh n voi cutoff.
     }
     if (n <= cutoff) {
         return multiplySmall(A, B, counter);
@@ -86,17 +86,17 @@ Matrix strassenRecursive(const Matrix& A, const Matrix& B, int cutoff, OpCounter
         }
     }
 
-    if (counter != nullptr) {
+    if (counter.enabled) {
         const long long blockCells = 1LL * half * half;
-        counter->additions += 8 * blockCells;     // 3 + 1 + 1 + 3 khi ghep.
-        counter->assignments += 12 * blockCells;  // Tach 8 khoi va ghep 4 khoi.
+        counter.additions += 8 * blockCells;     // 3 + 1 + 1 + 3 khi ghep.
+        counter.assignments += 12 * blockCells;  // Tach 8 khoi va ghep 4 khoi.
     }
     return C;
 }
 
 }  // namespace
 
-Matrix strassenMultiply(const Matrix& A, const Matrix& B, int cutoff, OpCounter* counter) {
+Matrix strassenMultiply(const Matrix& A, const Matrix& B, int cutoff, OpCounter& counter) {
     if (cutoff < 1) {
         throw std::invalid_argument("cutoff must be at least 1");
     }
@@ -128,8 +128,8 @@ Matrix strassenMultiply(const Matrix& A, const Matrix& B, int cutoff, OpCounter*
     const Matrix paddedA = padMatrix(A, paddedSize);
     const Matrix paddedB = padMatrix(B, paddedSize);
     const Matrix paddedC = strassenRecursive(paddedA, paddedB, cutoff, counter);
-    if (counter != nullptr) {
-        counter->assignments += 3LL * size * size;  // Chep A, B khi dem va C khi cat.
+    if (counter.enabled) {
+        counter.assignments += 3LL * size * size;  // Chep A, B khi dem va C khi cat.
     }
     return unpadMatrix(paddedC, size);
 }

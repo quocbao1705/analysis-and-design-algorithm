@@ -26,7 +26,7 @@ int main() {
     const Matrix B = {{5, 6}, {7, 8}};
     const Matrix expected = {{19, 22}, {43, 50}};
     OpCounter counter;
-    if (strassenMultiply(A, B, 1, &counter) != expected ||
+    if (strassenMultiply(A, B, 1, counter) != expected ||
         counter.multiplications != 7 || counter.additions != 18 ||
         counter.recursiveCalls != 8) {
         std::cerr << "Strassen 2x2: ket qua hoac bo dem sai.\n";
