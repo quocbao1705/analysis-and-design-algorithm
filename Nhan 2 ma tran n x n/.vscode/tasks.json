@@ -67,9 +67,22 @@
             }
         },
         {
+            "label": "Run test_strassen",
+            "type": "shell",
+            "command": "g++ -std=c++17 -Wall -Wextra -O2 -Isrc/matrix test/test_strassen.cpp src/strassen.cpp -o test/test_strassen.exe; if ($LASTEXITCODE -eq 0) { & .\\test\\test_strassen.exe }",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "clear": true
+            }
+        },
+        {
             "label": "Run benchmark_classical_divideConquer",
             "type": "shell",
-            "command": "g++ -std=c++17 -Wall -Wextra -O2 -Isrc/matrix benchmark/benchmark_classical_divideConquer.cpp src/classical.cpp src/divideConquer.cpp -o benchmark/benchmark_classical_divideConquer.exe; if ($LASTEXITCODE -eq 0) { & .\\benchmark\\benchmark_classical_divideConquer.exe }",
+            "command": "g++ -std=c++17 -Wall -Wextra -O2 -Isrc/matrix benchmark/benchmark_classical_divideConquer.cpp src/classical.cpp src/divideConquer.cpp src/strassen.cpp -o benchmark/benchmark_classical_divideConquer.exe; if ($LASTEXITCODE -eq 0) { & .\\benchmark\\benchmark_classical_divideConquer.exe }",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
