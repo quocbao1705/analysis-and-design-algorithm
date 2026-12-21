@@ -9,6 +9,8 @@
 #include <iostream>
 #include <map>
 #include <random>
+#include <set>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -18,7 +20,7 @@ using Clock = chrono::steady_clock;
 
 static constexpr int RUNS_PER_SIZE = 5;
 static constexpr int HYBRID_CUTOFF = 64;
-static const vector<int> SIZES = {4, 8, 16, 32, 64, 128, 192, 256};
+static const vector<int> SIZES = {4, 8, 16, 32, 64, 128, 192, 256, 512};
 
 struct MeasurementSummary {
     int paddedSize = 0;
@@ -67,7 +69,7 @@ static double computeSampleStdDev(const vector<long long>& values, long double m
     return sqrt(static_cast<double>(sqDiffSum / static_cast<long double>(values.size() - 1)));
 }
 
-static void writeRawRow(ofstream& raw, const string& algorithm, int n, int run,
+static void writeRawRow(ostream& raw, const string& algorithm, int n, int run,
                         int cutoff, int paddedSize, long long timeNs,
                         const OpCounter& counts, bool correct) {
     raw << algorithm << ',' << n << ',' << run << ',';
@@ -120,7 +122,7 @@ static bool benchmarkAlgorithm(const string& algorithmName,
                                int paddedSize,
                                const Matrix& reference,
                                MultiplyFn&& multiplyFn,
-                               ofstream& raw,
+                               ostream& raw,
                                map<tuple<string, int, int>, MeasurementSummary>& measurements) {
     // Chay am mot lan truoc khi do, khong ghi vao CSV.
     OpCounter noCount(false);
@@ -163,30 +165,43 @@ static bool benchmarkAlgorithm(const string& algorithmName,
     return true;
 }
 
-static int runScaleBenchmark() {
-    ofstream raw("results/benchmark_classical_divideConquer_raw.csv");
-    if (!raw.is_open()) {
-        cerr << "Khong tao duoc file CSV benchmark tho.\n";
-        return 1;
+int main(int argc, char** argv) {
+    const string mode = argc > 1 ? argv[1] : "all";
+    if (mode != "all" && mode != "scale" && mode != "cutoff") {
+        cerr << "Cach dung: " << argv[0] << " [all|scale|cutoff]\n";
+        return 2;
     }
+
+    // Ghi rieng cac lan chay mot phan de bao toan ket qua day du.
+    filesystem::path directory = "results";
+    if (mode != "all") directory /= mode;
+    filesystem::create_directories(directory);
+
+    ostringstream raw;
     raw << "algorithm,n,run,cutoff,padded_n,time_ns,multiplications,additions,"
            "assignments,comparisons,recursive_calls,correct\n";
-
     map<tuple<string, int, int>, MeasurementSummary> measurements;
 
     for (int n : SIZES) {
-        const string path = matrixFilePath(n);
+        const bool scale = mode != "cutoff" && n != 512;
+        const bool sweep = mode != "scale" && (n == 128 || n == 256 || n == 512);
+        if (!scale && !sweep) continue;
+
         Matrix A, B;
-        if (!readMatrixPair(path, A, B)) return 1;
-        if (!hasExpectedSize(A, n) || !hasExpectedSize(B, n)) {
-            cerr << "Kich thuoc du lieu khong khop voi n=" << n << " trong " << path << "\n";
-            return 1;
+        if (n == 512) {
+            mt19937 rng(42);
+            A = generateRandomMatrix(n, rng);
+            B = generateRandomMatrix(n, rng);
+        } else {
+            const string path = matrixFilePath(n);
+            if (!readMatrixPair(path, A, B)) return 1;
+            if (!hasExpectedSize(A, n) || !hasExpectedSize(B, n)) {
+                cerr << "Kich thuoc du lieu khong khop voi n=" << n << " trong " << path << "\n";
+                return 1;
+            }
         }
 
         const Matrix reference = classicalMultiply(A, B);
-        const int paddedSize = nextPowerOfTwo(n);
-        const int strassenHybridPadded = n <= HYBRID_CUTOFF ? n : paddedSize;
-
         if (!benchmarkAlgorithm(
                 "classical", n, 0, n, reference,
                 [&](OpCounter& c) { return classicalMultiply(A, B, c); },
@@ -194,144 +209,51 @@ static int runScaleBenchmark() {
             return 1;
         }
 
-        if (!benchmarkAlgorithm(
-                "divide_conquer", n, 1, paddedSize, reference,
-                [&](OpCounter& c) { return divideConquerMultiply(A, B, 1, c); },
-                raw, measurements)) {
-            return 1;
-        }
-
-        if (!benchmarkAlgorithm(
-                "divide_conquer_hybrid", n, HYBRID_CUTOFF, paddedSize, reference,
-                [&](OpCounter& c) { return divideConquerMultiply(A, B, HYBRID_CUTOFF, c); },
-                raw, measurements)) {
-            return 1;
-        }
-
-        if (!benchmarkAlgorithm(
-                "strassen", n, 1, paddedSize, reference,
-                [&](OpCounter& c) { return strassenMultiply(A, B, 1, c); },
-                raw, measurements)) {
-            return 1;
-        }
-
-        if (!benchmarkAlgorithm(
-                "strassen_hybrid", n, HYBRID_CUTOFF, strassenHybridPadded, reference,
-                [&](OpCounter& c) { return strassenMultiply(A, B, HYBRID_CUTOFF, c); },
-                raw, measurements)) {
-            return 1;
-        }
-
-        cout << "[scale] Da benchmark n=" << n << " (" << RUNS_PER_SIZE
-             << " lan x 5 cau hinh giai thuat).\n"
-             << flush;
-    }
-
-    raw.close();
-    ofstream summary("results/benchmark_classical_divideConquer_summary.csv");
-    if (!summary.is_open()) {
-        cerr << "Khong tao duoc file CSV benchmark tong hop.\n";
-        return 1;
-    }
-    writeSummary(summary, measurements);
-
-    cout << "Hoan tat scale: " << SIZES.size() << " bo du lieu x " << RUNS_PER_SIZE
-         << " lan.\n"
-         << "  CSV tho     : results/benchmark_classical_divideConquer_raw.csv\n"
-         << "  CSV tong hop: results/benchmark_classical_divideConquer_summary.csv\n";
-    return 0;
-}
-
-static int runCutoffBenchmark() {
-    ofstream raw("results/benchmark_strassen_cutoff_raw.csv");
-    if (!raw.is_open()) {
-        cerr << "Khong tao duoc file CSV cutoff tho.\n";
-        return 1;
-    }
-    raw << "algorithm,n,run,cutoff,padded_n,time_ns,multiplications,additions,"
-           "assignments,comparisons,recursive_calls,correct\n";
-
-    map<tuple<string, int, int>, MeasurementSummary> measurements;
-
-    struct CutoffTarget {
-        int n;
-        bool fromFile;
-        vector<int> cutoffs;
-    };
-
-    const vector<CutoffTarget> targets = {
-        {128, true, {1, 2, 4, 8, 16, 32, 64, 128}},
-        {256, true, {1, 2, 4, 8, 16, 32, 64, 128, 256}},
-        {512, false, {8, 16, 32, 64, 128, 256, 512}},
-    };
-
-    mt19937 rng(42);  // Seed co dinh cho n=512 de tai lap ket qua.
-
-    for (const auto& target : targets) {
-        Matrix A, B;
-        if (target.fromFile) {
-            const string path = matrixFilePath(target.n);
-            if (!readMatrixPair(path, A, B)) return 1;
-            if (!hasExpectedSize(A, target.n) || !hasExpectedSize(B, target.n)) {
-                cerr << "Kich thuoc du lieu khong khop voi n=" << target.n << "\n";
-                return 1;
+        const int paddedSize = nextPowerOfTwo(n);
+        set<int> strassenCutoffs;
+        if (scale) {
+            for (int cutoff : {1, HYBRID_CUTOFF}) {
+                const string name = cutoff == 1 ? "divide_conquer" : "divide_conquer_hybrid";
+                if (!benchmarkAlgorithm(
+                        name, n, cutoff, paddedSize, reference,
+                        [&](OpCounter& c) { return divideConquerMultiply(A, B, cutoff, c); },
+                        raw, measurements)) {
+                    return 1;
+                }
+                strassenCutoffs.insert(cutoff);
             }
-        } else {
-            A = generateRandomMatrix(target.n, rng);
-            B = generateRandomMatrix(target.n, rng);
         }
 
-        const Matrix reference = classicalMultiply(A, B);
-        if (!benchmarkAlgorithm(
-                "classical", target.n, 0, target.n, reference,
-                [&](OpCounter& c) { return classicalMultiply(A, B, c); },
-                raw, measurements)) {
-            return 1;
+        // Hop cac nguong cua hai thi nghiem, moi (n, cutoff) chi do mot lan.
+        if (sweep) {
+            for (int cutoff = n == 512 ? 8 : 1; cutoff <= n; cutoff *= 2) {
+                strassenCutoffs.insert(cutoff);
+            }
         }
-
-        for (int cutoff : target.cutoffs) {
-            const int paddedSize = target.n <= cutoff ? target.n : nextPowerOfTwo(target.n);
+        for (int cutoff : strassenCutoffs) {
+            const string name = cutoff == 1 ? "strassen" : "strassen_hybrid";
+            const int padded = n <= cutoff ? n : paddedSize;
             if (!benchmarkAlgorithm(
-                    "strassen", target.n, cutoff, paddedSize, reference,
+                    name, n, cutoff, padded, reference,
                     [&](OpCounter& c) { return strassenMultiply(A, B, cutoff, c); },
                     raw, measurements)) {
                 return 1;
             }
         }
-
-        cout << "[cutoff] Da khao sat cutoff cho Strassen tai n=" << target.n << ".\n" << flush;
+        cout << "Da benchmark n=" << n << '\n' << flush;
     }
 
-    raw.close();
-    ofstream summary("results/benchmark_strassen_cutoff_summary.csv");
-    if (!summary.is_open()) {
-        cerr << "Khong tao duoc file CSV cutoff tong hop.\n";
+    ofstream rawFile(directory / "benchmark_matrix_raw.csv");
+    ofstream summary(directory / "benchmark_matrix_summary.csv");
+    rawFile << raw.str();
+    writeSummary(summary, measurements);
+    rawFile.close();
+    summary.close();
+    if (!rawFile || !summary) {
+        cerr << "Khong ghi duoc ket qua benchmark vao " << directory << '\n';
         return 1;
     }
-    writeSummary(summary, measurements);
-
-    cout << "Hoan tat khao sat cutoff:\n"
-         << "  CSV tho     : results/benchmark_strassen_cutoff_raw.csv\n"
-         << "  CSV tong hop: results/benchmark_strassen_cutoff_summary.csv\n";
+    cout << "Da ghi " << measurements.size() << " cau hinh x " << RUNS_PER_SIZE
+         << " lan vao " << directory << '\n';
     return 0;
-}
-
-int main(int argc, char** argv) {
-    namespace fs = std::filesystem;
-    fs::create_directories("results");
-
-    const string mode = argc > 1 ? argv[1] : "all";
-    if (mode == "scale") {
-        return runScaleBenchmark();
-    }
-    if (mode == "cutoff") {
-        return runCutoffBenchmark();
-    }
-    if (mode == "all") {
-        if (runScaleBenchmark() != 0) return 1;
-        return runCutoffBenchmark();
-    }
-
-    cerr << "Cach dung: " << argv[0] << " [all|scale|cutoff]\n";
-    return 2;
 }

@@ -80,9 +80,9 @@
             }
         },
         {
-            "label": "Run benchmark_classical_divideConquer",
+            "label": "Run benchmark_matrix",
             "type": "shell",
-            "command": "g++ -std=c++17 -Wall -Wextra -O2 -Isrc/matrix benchmark/benchmark_classical_divideConquer.cpp src/classical.cpp src/divideConquer.cpp src/strassen.cpp -o benchmark/benchmark_classical_divideConquer.exe; if ($LASTEXITCODE -eq 0) { & .\\benchmark\\benchmark_classical_divideConquer.exe }",
+            "command": "g++ -std=c++17 -Wall -Wextra -O2 -Isrc/matrix benchmark/benchmark_matrix.cpp src/classical.cpp src/divideConquer.cpp src/strassen.cpp -o benchmark/benchmark_matrix.exe; if ($LASTEXITCODE -eq 0) { & .\\benchmark\\benchmark_matrix.exe }",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
